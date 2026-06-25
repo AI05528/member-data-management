@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centralized Member Data Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .user-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .controls-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: 200px 200px 150px 150px;
+            gap: 20px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        select, .btn {
+            padding: 10px 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            background: #3730a3;
+        }
+
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn.next-btn {
+            background: #10b981;
+        }
+
+        .btn.next-btn:hover {
+            background: #059669;
+        }
+
+        .status-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .status-item {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .status-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4f46e5;
+        }
+
+        .status-label {
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .results-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f3f4f6;
+        }
+
+        .results-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .results-count {
+            background: #4f46e5;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .edi-container {
+            background: #1f2937;
+            color: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .edi-segment {
+            margin-bottom: 8px;
+            padding: 4px 0;
+        }
+
+        .edi-tag {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+
+        .edi-separator {
+            color: #fbbf24;
+        }
+
+        .edi-value {
+            color: #34d399;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #6b7280;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+        }
+
+        .connection-status.connected {
+            background: #10b981;
+        }
+
+        .connection-status.disconnected {
+            background: #ef4444;
+        }
+
+        @media (max-width: 1024px) {
+            .controls-row {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connection-status">Connecting...</div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>Centralized Member Data Management</h1>
+            <p>50+ Users | No Duplicate Displays | Real-time Coordination</p>
+        </div>
+
+        <div class="user-info" id="user-info">
+            <strong>Your Session ID:</strong> <span id="session-id">Generating...</span>
+        </div>
+
+        <div class="controls-panel">
+            <div class="controls-row">
+                <div class="form-group">
+                    <label for="opl-condition">Member OPL Condition</label>
+                    <select id="opl-condition">
+                        <option value="">Select Condition</option>
+                        <option value="No OPL">No OPL</option>
+                        <option value="Medicare Primary">Medicare Primary</option>
+                        <option value="OI Primary">OI Primary</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="state">State</label>
+                    <select id="state">
+                        <option value="">Select State</option>
+                        <option value="ME">Maine (ME)</option>
+                        <option value="NH">New Hampshire (NH)</option>
+                        <option value="CT">Connecticut (CT)</option>
+                        <option value="NY">New York (NY)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="btn" id="get-member-btn">Get Random Member</button>
+                </div>
+
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="btn next-btn" id="next-member-btn" disabled>Next Member</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-panel">
+            <div class="status-grid">
+                <div class="status-item">
+                    <div class="status-value" id="displayed-count">0</div>
+                    <div class="status-label">Displayed</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="total-count">0</div>
+                    <div class="status-label">Total Available</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="remaining-count">0</div>
+                    <div class="status-label">Remaining</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="active-users">0</div>
+                    <div class="status-label">Active Users</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-panel">
+            <div class="results-header">
+                <div class="results-title">EDI X12 Member Loop Data</div>
+                <div class="results-count" id="results-count">Ready</div>
+            </div>
+            <div class="edi-container" id="edi-output">
+                <div class="no-data">
+                    Select OPL condition and state, then click "Get Random Member" to start.
+                    <br><br>
+                    <strong>Centralized System:</strong> No member will be shown twice across all 50 users until everyone has been displayed.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate unique session ID
+        const sessionId = 'user_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        document.getElementById('session-id').textContent = sessionId;
+
+        // UI Elements
+        const oplSelect = document.getElementById('opl-condition');
+        const stateSelect = document.getElementById('state');
+        const getMemberBtn = document.getElementById('get-member-btn');
+        const nextMemberBtn = document.getElementById('next-member-btn');
+        const ediOutput = document.getElementById('edi-output');
+        const resultsCount = document.getElementById('results-count');
+        const connectionStatus = document.getElementById('connection-status');
+        
+        // Status elements
+        const displayedCount = document.getElementById('displayed-count');
+        const totalCount = document.getElementById('total-count');
+        const remainingCount = document.getElementById('remaining-count');
+        const activeUsers = document.getElementById('active-users');
+
+        // Event listeners
+        getMemberBtn.addEventListener('click', getRandomMember);
+        nextMemberBtn.addEventListener('click', getRandomMember);
+
+        // Check server connection
+        async function checkConnection() {
+            try {
+                const response = await fetch('/api/health');
+                if (response.ok) {
+                    connectionStatus.textContent = '🟢 Connected';
+                    connectionStatus.className = 'connection-status connected';
+                    return true;
+                } else {
+                    throw new Error('Server error');
+                }
+            } catch (error) {
+                connectionStatus.textContent = '🔴 Disconnected';
+                connectionStatus.className = 'connection-status disconnected';
+                return false;
+            }
+        }
+
+        // Get random member from server
+        async function getRandomMember() {
+            const condition = oplSelect.value;
+            const state = stateSelect.value;
+
+            if (!condition || !state) {
+                alert('Please select both OPL Condition and State');
+                return;
+            }
+
+            getMemberBtn.disabled = true;
+            nextMemberBtn.disabled = true;
+            ediOutput.innerHTML = '<div class="loading">Getting next random member from server...</div>';
+
+            try {
+                const response = await fetch('/api/get-next-member', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        condition: condition,
+                        state: state,
+                        sessionId: sessionId
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Server error');
+                }
+
+                const result = await response.json();
+                displayMember(result);
+                updateStats(result.stats);
+
+            } catch (error) {
+                console.error('Error getting member:', error);
+                ediOutput.innerHTML = `
+                    <div class="no-data">
+                        <strong>Error:</strong> ${error.message}
+                        <br><br>
+                        Please check server connection and try again.
+                    </div>
+                `;
+            } finally {
+                getMemberBtn.disabled = false;
+                nextMemberBtn.disabled = false;
+            }
+        }
+
+        // Display member in EDI format
+        function displayMember(result) {
+            const { member, stats, sheetName } = result;
+            
+            resultsCount.textContent = `Member ${stats.displayed}/${stats.total}`;
+
+            let ediContent = `<div style="color: #60a5fa; margin-bottom: 15px;">
+                Sheet: ${sheetName} | Pool: ${stats.poolKey} | Session: ${sessionId}
+            </div>`;
+
+            // Extract member data
+            const memberID = member['Member ID'] || member['MemberID'] || member['ID'] || '';
+            const lastName = member['Last Name'] || member['LastName'] || '';
+            const firstName = member['First Name'] || member['FirstName'] || '';
+            const mi = member['Middle Initial'] || member['MI'] || '';
+            const address = member['Address'] || member['Street'] || member['Address1'] || '';
+            const city = member['City'] || '';
+            const zip = member['ZIP'] || member['ZipCode'] || member['Zip Code'] || '';
+            const dob = member['DOB'] || member['Date of Birth'] || '';
+            const gender = member['Gender'] || member['Sex'] || '';
+
+            // Generate EDI segments
+            ediContent += generateEDISegment('NM1', [
+                'IL', '1', lastName, firstName, mi, '', '', 
+                memberID ? 'MI' : '', memberID
+            ]);
+
+            if (address) {
+                ediContent += generateEDISegment('N3', [address]);
+            }
+
+            if (city || stateSelect.value || zip) {
+                ediContent += generateEDISegment('N4', [
+                    city, stateSelect.value, zip
+                ]);
+            }
+
+            if (dob || gender) {
+                ediContent += generateEDISegment('DMG', [
+                    'D8', formatDate(dob), gender
+                ]);
+            }
+
+            ediOutput.innerHTML = ediContent;
+        }
+
+        // Update statistics display
+        function updateStats(stats) {
+            displayedCount.textContent = stats.displayed;
+            totalCount.textContent = stats.total;
+            remainingCount.textContent = stats.remaining;
+        }
+
+        // Generate EDI segment with proper formatting
+        function generateEDISegment(tag, elements) {
+            const cleanElements = elements.filter(el => el !== null && el !== undefined);
+            let lastNonEmptyIndex = -1;
+            
+            for (let i = cleanElements.length - 1; i >= 0; i--) {
+                if (cleanElements[i] && cleanElements[i] !== '') {
+                    lastNonEmptyIndex = i;
+                    break;
+                }
+            }
+            
+            if (lastNonEmptyIndex === -1) lastNonEmptyIndex = 0;
+            
+            const segmentElements = cleanElements.slice(0, lastNonEmptyIndex + 1);
+            const segment = `<span class="edi-tag">${tag}</span><span class="edi-separator">*</span>` +
+                          segmentElements.map(el => `<span class="edi-value">${el || ''}</span>`).join('<span class="edi-separator">*</span>') +
+                          '<span class="edi-separator">~</span>';
+            
+            return `<div class="edi-segment">${segment}</div>`;
+        }
+
+        // Format date for EDI
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            
+            try {
+                let date;
+                if (dateStr.includes('/')) {
+                    const parts = dateStr.split('/');
+                    date = new Date(parts[2], parts[0] - 1, parts[1]);
+                } else if (dateStr.includes('-')) {
+                    date = new Date(dateStr);
+                } else {
+                    return dateStr;
+                }
+                
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                
+                return `${year}${month}${day}`;
+            } catch (error) {
+                return dateStr;
+            }
+        }
+
+        // Get system statistics periodically
+        async function updateSystemStats() {
+            try {
+                const response = await fetch('/api/stats');
+                if (response.ok) {
+                    const stats = await response.json();
+                    activeUsers.textContent = stats.activeUsers;
+                }
+            } catch (error) {
+                console.log('Could not fetch system stats');
+            }
+        }
+
+        // Initialize
+        checkConnection();
+        updateSystemStats();
+
+        // Update stats every 10 seconds
+        setInterval(updateSystemStats, 10000);
+        
+        // Check connection every 30 seconds
+        setInterval(checkConnection, 30000);
+    </script>
+</body>
+</html>
